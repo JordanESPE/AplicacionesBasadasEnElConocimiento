@@ -1,0 +1,48 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Run UTI Diagnostic System",
+			"type": "shell",
+			"command": "python",
+			"args": [
+				"main.py"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Run GUI Visualization",
+			"type": "shell",
+			"command": "python",
+			"args": [
+				"gui_visualization.py"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Run Simple Demo",
+			"type": "shell",
+			"command": "python",
+			"args": [
+				"demo_simple.py"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Run Enhanced UTI System",
+			"type": "shell",
+			"command": "python",
+			"args": [
+				"main_enhanced.py"
+			],
+			"isBackground": false,
+			"group": "build"
+		}
+	]
+}

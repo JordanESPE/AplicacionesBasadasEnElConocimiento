@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Estructura del Árbol de Búsqueda - Sistema de Diagnóstico UVI</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1800px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+            padding: 40px;
+            overflow-x: auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding-bottom: 20px;
+            border-bottom: 3px solid #4a90e2;
+        }
+
+        .header h1 {
+            color: #2c3e50;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            font-weight: 700;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .header p {
+            color: #34495e;
+            font-size: 1.3rem;
+            font-weight: 500;
+        }
+
+        .subtitle {
+            color: #7f8c8d;
+            font-size: 1.1rem;
+            margin-top: 10px;
+            font-style: italic;
+        }
+
+        .tree-container {
+            position: relative;
+            width: 900px;
+            height: 900px;
+            margin: 0 auto;
+            background: radial-gradient(circle, rgba(255,255,255,0.9) 0%, rgba(240,248,255,0.8) 100%);
+            border-radius: 20px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.15);
+            border: 2px solid #4a90e2;
+            overflow: hidden;
+        }
+
+        .svg-connections {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        .circular-node {
+            position: absolute;
+            border-radius: 50%;
+            text-align: center;
+            cursor: pointer;
+            font-weight: 700;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transform: translate(-50%, -50%);
+            z-index: 5;
+            border: 3px solid;
+        }
+
+        .circular-node:hover {
+            transform: translate(-50%, -50%) scale(1.15);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.4);
+            z-index: 15;
+        }
+
+        .root-node {
+            width: 160px;
+            height: 160px;
+            background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+            border-color: #c44569;
+            color: white;
+            font-size: 1.1rem;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.4);
+        }
+
+        .category-node {
+            width: 120px;
+            height: 120px;
+            background: linear-gradient(135deg, #4834d4, #686de0);
+            border-color: #30336b;
+            color: white;
+            font-size: 0.95rem;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+        }
+
+        .symptom-node {
+            width: 100px;
+            height: 100px;
+            background: linear-gradient(135deg, #00d2d3, #01a3a4);
+            border-color: #006266;
+            color: white;
+            font-size: 0.85rem;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+        }
+
+        .diagnosis-node {
+            width: 85px;
+            height: 85px;
+            background: linear-gradient(135deg, #ff9ff3, #f368e0);
+            border-color: #be2edd;
+            color: white;
+            font-size: 0.75rem;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+        }
+
+        .node-title {
+            font-weight: 800;
+            margin-bottom: 5px;
+        }
+
+        .node-details {
+            font-size: 0.8em;
+            opacity: 0.9;
+            font-weight: 600;
+        }
+
+        .node-title {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .node-details {
+            font-size: 0.8rem;
+            opacity: 0.9;
+        }
+
+        .connection-line {
+            stroke: #34495e;
+            stroke-width: 3;
+            fill: none;
+            opacity: 0.8;
+            transition: all 0.3s ease;
+            stroke-linecap: round;
+        }
+
+        .connection-line:hover {
+            stroke: #e74c3c;
+            stroke-width: 5;
+            opacity: 1;
+        }
+
+        .root-connection {
+            stroke: #ff6b6b !important;
+            stroke-width: 4 !important;
+            opacity: 0.9 !important;
+        }
+
+        .category-connection {
+            stroke: #4834d4 !important;
+            stroke-width: 3 !important;
+            opacity: 0.8 !important;
+        }
+
+        .symptom-connection {
+            stroke: #00d2d3 !important;
+            stroke-width: 3 !important;
+            opacity: 0.8 !important;
+        }
+
+        .legend {
+            margin-top: 30px;
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 25px;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border: 2px solid #2c3e50;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        .legend-root { background: linear-gradient(145deg, #e74c3c, #c0392b); }
+        .legend-category { background: linear-gradient(145deg, #3498db, #2980b9); }
+        .legend-symptom { background: linear-gradient(145deg, #27ae60, #229954); }
+        .legend-diagnosis { background: linear-gradient(145deg, #9b59b6, #8e44ad); }
+
+        .info-panel {
+            margin-top: 30px;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .info-panel h3 {
+            color: #2c3e50;
+            margin-bottom: 25px;
+            font-size: 1.5rem;
+            font-weight: 700;
+            border-bottom: 3px solid #4a90e2;
+            padding-bottom: 15px;
+        }
+
+        .info-panel ul {
+            list-style-type: none;
+            color: #34495e;
+        }
+
+        .info-panel li {
+            margin-bottom: 15px;
+            font-size: 1.1rem;
+            padding-left: 25px;
+            position: relative;
+        }
+
+        .info-panel li::before {
+            content: "▶";
+            position: absolute;
+            left: 0;
+            color: #4a90e2;
+            font-weight: bold;
+        }
+
+        .complexity-info {
+            margin-top: 25px;
+            border-radius: 10px;
+            padding: 25px;
+            background: rgba(74, 144, 226, 0.1);
+            border: 2px solid #4a90e2;
+        }
+
+        .complexity-info h4 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            font-size: 1.3rem;
+            font-weight: 700;
+        }
+
+        .complexity-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+        }
+
+        .complexity-table th, .complexity-table td {
+            border: none;
+            padding: 12px 15px;
+            text-align: left;
+        }
+
+        .complexity-table th {
+            background: linear-gradient(145deg, #4a90e2, #357abd);
+            color: white;
+            font-weight: 600;
+        }
+
+        .complexity-table tr:nth-child(even) {
+            background: rgba(74, 144, 226, 0.05);
+        }
+
+        .complexity-table tr:hover {
+            background: rgba(74, 144, 226, 0.1);
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 15px;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .node {
+                margin: 0 10px;
+                padding: 10px 15px;
+                min-width: 120px;
+            }
+            
+            .tree-container {
+                min-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Estructura del Árbol de Búsqueda</h1>
+            <p>Sistema de Diagnóstico para Infección de Vías Urinarias (UVI)</p>
+            <div class="subtitle">Implementación de Algoritmos DFS y BFS</div>
+        </div>
+
+        <div class="tree-container">
+            <svg class="svg-connections">
+                <!-- Las conexiones se dibujarán aquí con JavaScript -->
+            </svg>
+
+            <!-- Nodo Raíz - Centro -->
+            <div class="circular-node root-node" id="root">
+                <div class="node-title">R</div>
+                <div class="node-details">Sistema UVI</div>
+            </div>
+
+            <!-- Categorías - Nivel 1 -->
+            <div class="circular-node category-node" id="cat1">
+                <div class="node-title">C1</div>
+                <div class="node-details">Urinarios</div>
+            </div>
+            <div class="circular-node category-node" id="cat2">
+                <div class="node-title">C2</div>
+                <div class="node-details">Sistémicos</div>
+            </div>
+            <div class="circular-node category-node" id="cat3">
+                <div class="node-title">C3</div>
+                <div class="node-details">Específicos</div>
+            </div>
+
+            <!-- Síntomas - Nivel 2 -->
+            <div class="circular-node symptom-node" id="sym1">
+                <div class="node-title">S1</div>
+                <div class="node-details">Disuria</div>
+            </div>
+            <div class="circular-node symptom-node" id="sym2">
+                <div class="node-title">S2</div>
+                <div class="node-details">Hematuria</div>
+            </div>
+            <div class="circular-node symptom-node" id="sym3">
+                <div class="node-title">S3</div>
+                <div class="node-details">Fiebre</div>
+            </div>
+            <div class="circular-node symptom-node" id="sym4">
+                <div class="node-title">S4</div>
+                <div class="node-details">Escalofríos</div>
+            </div>
+            <div class="circular-node symptom-node" id="sym5">
+                <div class="node-title">S5</div>
+                <div class="node-details">D. Lumbar</div>
+            </div>
+
+            <!-- Diagnósticos - Nivel 3 -->
+            <div class="circular-node diagnosis-node" id="diag1">
+                <div class="node-title">D1</div>
+                <div class="node-details">C. Aguda</div>
+            </div>
+            <div class="circular-node diagnosis-node" id="diag2">
+                <div class="node-title">D2</div>
+                <div class="node-details">C. Hemorrágica</div>
+            </div>
+            <div class="circular-node diagnosis-node" id="diag3">
+                <div class="node-title">D3</div>
+                <div class="node-details">Pielonefritis</div>
+            </div>
+            <div class="circular-node diagnosis-node" id="diag4">
+                <div class="node-title">D4</div>
+                <div class="node-details">IVU Simple</div>
+            </div>
+            <div class="circular-node diagnosis-node" id="diag5">
+                <div class="node-title">D5</div>
+                <div class="node-details">IVU Compleja</div>
+            </div>
+        </div>
+
+        <!-- Leyenda -->
+        <div class="legend">
+            <div class="legend-item">
+                <div class="legend-color legend-root"></div>
+                <span>Nodo Raíz</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color legend-category"></div>
+                <span>Categorías</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color legend-symptom"></div>
+                <span>Síntomas</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color legend-diagnosis"></div>
+                <span>Diagnósticos</span>
+            </div>
+        </div>
+
+        <!-- Panel de información -->
+        <div class="info-panel">
+            <h3>Especificaciones Técnicas del Sistema</h3>
+            <ul>
+                <li><strong>Tipo de Estructura:</strong> Árbol de búsqueda jerárquico de 4 niveles</li>
+                <li><strong>Algoritmos Implementados:</strong> DFS (Depth-First Search) y BFS (Breadth-First Search)</li>
+                <li><strong>Nodos Totales:</strong> 14 nodos distribuidos en 4 niveles</li>
+                <li><strong>Factor de Ramificación:</strong> Variable (1→3→5→5)</li>
+                <li><strong>Profundidad Máxima:</strong> 4 niveles</li>
+                <li><strong>Dominio de Aplicación:</strong> Diagnóstico médico de Infección de Vías Urinarias</li>
+                <li><strong>Representación:</strong> Grafo dirigido acíclico (DAG)</li>
+            </ul>
+
+            <div class="complexity-info">
+                <h4>Análisis de Complejidad Computacional</h4>
+                <table class="complexity-table">
+                    <tr>
+                        <th>Algoritmo</th>
+                        <th>Complejidad Temporal</th>
+                        <th>Complejidad Espacial</th>
+                        <th>Orden de Recorrido</th>
+                    </tr>
+                    <tr>
+                        <td>DFS</td>
+                        <td>O(V + E) = O(14 + 13) = O(27)</td>
+                        <td>O(h) = O(4)</td>
+                        <td>Profundidad primero</td>
+                    </tr>
+                    <tr>
+                        <td>BFS</td>
+                        <td>O(V + E) = O(14 + 13) = O(27)</td>
+                        <td>O(w) = O(5)</td>
+                        <td>Anchura primero</td>
+                    </tr>
+                </table>
+                <p style="margin-top: 15px; font-size: 0.9rem; color: #666;">
+                    <strong>Donde:</strong> V = vértices, E = aristas, h = altura del árbol, w = anchura máxima
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Sistema de visualización circular con conexiones SVG
+        document.addEventListener('DOMContentLoaded', function() {
+            positionNodesCircularly();
+            drawConnections();
+            addInteractivity();
+        });
+
+        function positionNodesCircularly() {
+            const centerX = 450; // Centro del contenedor circular
+            const centerY = 450;
+
+            // Posicionar nodo raíz en el centro
+            const root = document.getElementById('root');
+            root.style.left = centerX + 'px';
+            root.style.top = centerY + 'px';
+
+            // Posicionar categorías en círculo (radio 180px)
+            const categories = ['cat1', 'cat2', 'cat3'];
+            const categoryRadius = 180;
+            for (let i = 0; i < categories.length; i++) {
+                const angle = (i * 120 - 90) * (Math.PI / 180); // Empezar desde arriba (-90°)
+                const x = centerX + categoryRadius * Math.cos(angle);
+                const y = centerY + categoryRadius * Math.sin(angle);
+                const element = document.getElementById(categories[i]);
+                element.style.left = x + 'px';
+                element.style.top = y + 'px';
+            }
+
+            // Posicionar síntomas en círculo más grande (radio 300px)
+            const symptoms = ['sym1', 'sym2', 'sym3', 'sym4', 'sym5'];
+            const symptomRadius = 300;
+            for (let i = 0; i < symptoms.length; i++) {
+                const angle = (i * 72 - 90) * (Math.PI / 180); // 72° entre cada uno, empezar arriba
+                const x = centerX + symptomRadius * Math.cos(angle);
+                const y = centerY + symptomRadius * Math.sin(angle);
+                const element = document.getElementById(symptoms[i]);
+                element.style.left = x + 'px';
+                element.style.top = y + 'px';
+            }
+
+            // Posicionar diagnósticos en el círculo exterior (radio 400px)
+            const diagnoses = ['diag1', 'diag2', 'diag3', 'diag4', 'diag5'];
+            const diagnosisRadius = 400;
+            for (let i = 0; i < diagnoses.length; i++) {
+                const angle = (i * 72 - 90) * (Math.PI / 180); // 72° entre cada uno, empezar arriba
+                const x = centerX + diagnosisRadius * Math.cos(angle);
+                const y = centerY + diagnosisRadius * Math.sin(angle);
+                const element = document.getElementById(diagnoses[i]);
+                element.style.left = x + 'px';
+                element.style.top = y + 'px';
+            }
+        }
+
+        function drawConnections() {
+            const svg = document.querySelector('.svg-connections');
+            const connections = [
+                // Root to categories
+                { from: 'root', to: 'cat1', type: 'root' },
+                { from: 'root', to: 'cat2', type: 'root' },
+                { from: 'root', to: 'cat3', type: 'root' },
+                
+                // Categories to symptoms 
+                { from: 'cat1', to: 'sym1', type: 'category' },
+                { from: 'cat1', to: 'sym2', type: 'category' },
+                { from: 'cat2', to: 'sym3', type: 'category' },
+                { from: 'cat2', to: 'sym4', type: 'category' },
+                { from: 'cat3', to: 'sym5', type: 'category' },
+                
+                // Symptoms to diagnoses
+                { from: 'sym1', to: 'diag1', type: 'symptom' },
+                { from: 'sym2', to: 'diag2', type: 'symptom' },
+                { from: 'sym3', to: 'diag3', type: 'symptom' },
+                { from: 'sym4', to: 'diag4', type: 'symptom' },
+                { from: 'sym5', to: 'diag5', type: 'symptom' }
+            ];
+
+            for (const conn of connections) {
+                const fromElement = document.getElementById(conn.from);
+                const toElement = document.getElementById(conn.to);
+                
+                if (fromElement && toElement) {
+                    const line = createConnection(fromElement, toElement, conn.type);
+                    svg.appendChild(line);
+                }
+            }
+        }
+
+        function createConnection(fromElement, toElement, connectionType) {
+            const fromRect = fromElement.getBoundingClientRect();
+            const toRect = toElement.getBoundingClientRect();
+            const containerRect = document.querySelector('.tree-container').getBoundingClientRect();
+            
+            const x1 = fromRect.left + fromRect.width / 2 - containerRect.left;
+            const y1 = fromRect.top + fromRect.height / 2 - containerRect.top;
+            const x2 = toRect.left + toRect.width / 2 - containerRect.left;
+            const y2 = toRect.top + toRect.height / 2 - containerRect.top;
+            
+            const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+            line.setAttribute('x1', x1);
+            line.setAttribute('y1', y1);
+            line.setAttribute('x2', x2);
+            line.setAttribute('y2', y2);
+            line.setAttribute('class', `connection-line ${connectionType}-connection`);
+            
+            return line;
+        }
+
+        function addInteractivity() {
+            const nodes = document.querySelectorAll('.circular-node');
+            
+            for (const node of nodes) {
+                node.addEventListener('mouseenter', function() {
+                    highlightConnections(this.id, true);
+                });
+                
+                node.addEventListener('mouseleave', function() {
+                    highlightConnections(this.id, false);
+                });
+                
+                node.addEventListener('click', function() {
+                    // Efecto de pulsación
+                    const currentTransform = this.style.transform;
+                    this.style.transform = currentTransform.replace('scale(1.2)', 'scale(0.9)');
+                    setTimeout(() => {
+                        this.style.transform = currentTransform;
+                    }, 150);
+                    
+                    const title = this.querySelector('.node-title').textContent;
+                    const details = this.querySelector('.node-details')?.textContent || '';
+                    console.log(`Nodo seleccionado: ${title} - ${details}`);
+                });
+            }
+        }
+
+        function highlightConnections(nodeId, highlight) {
+            const lines = document.querySelectorAll('.connection-line');
+            if (highlight) {
+                for (const line of lines) {
+                    line.style.opacity = '0.3';
+                }
+            } else {
+                for (const line of lines) {
+                    line.style.opacity = '0.8';
+                }
+            }
+        }
+
+        // Redibuja las conexiones cuando se redimensiona la ventana
+        window.addEventListener('resize', function() {
+            setTimeout(() => {
+                const svg = document.querySelector('.svg-connections');
+                svg.innerHTML = '';
+                drawConnections();
+            }, 100);
+        });
+    </script>
+</body>
+</html>
